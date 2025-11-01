@@ -1,6 +1,6 @@
 # GitHubAdd
 
-A single-file Python script to initialize a git repository in the current directory and add it to your GitHub account.
+A single-file Python script to initialize a git repository in the current directory and add it to your GitHub account, with built-in safety features to prevent accidentally adding sensitive data.
 
 ## Features
 
@@ -9,6 +9,15 @@ A single-file Python script to initialize a git repository in the current direct
 - Creates a new GitHub repository using the current directory name
 - Configures SSH remote and pushes to GitHub
 - Automatically uses `gh` CLI authentication if available
+
+### Safety Features
+
+- **Directory Safety Checks**: Prevents running in home directory or system directories
+- **File Statistics**: Shows count and total size of files before proceeding
+- **Sensitive File Detection**: Warns about common sensitive files (.env, credentials, SSH keys, etc.)
+- **Size Warnings**: Alerts when adding >1000 files or >100MB
+- **Confirmation Prompt**: Requires explicit confirmation before pushing to GitHub
+- **Dry Run Mode**: Preview what would be added without making changes
 
 ## Requirements
 
@@ -40,27 +49,46 @@ Navigate to the directory you want to add to GitHub and run:
 uv run github_add.py -v <public|private>
 ```
 
+The script will show you a summary of files to be added and ask for confirmation before proceeding.
+
 ### Examples
 
-Create a private repository:
+**Preview what would be added (recommended first step):**
+```bash
+uv run github_add.py -v private --dry-run
+```
+
+**Create a private repository with confirmation:**
 ```bash
 uv run github_add.py -v private
 ```
 
-Create a public repository:
+**Create a public repository:**
 ```bash
 uv run github_add.py -v public
 ```
 
-With explicit token:
+**Skip confirmation (for automation/scripting):**
+```bash
+uv run github_add.py -v private -y
+```
+
+**With explicit token:**
 ```bash
 uv run github_add.py -v private -t ghp_yourtoken
+```
+
+**Run directly from GitHub (no need to clone):**
+```bash
+uv run https://raw.githubusercontent.com/<username>/GitHubAdd/main/github_add.py -v private
 ```
 
 ## Command-Line Arguments
 
 - `-v, --visibility` (required): Repository visibility - `public` or `private`
 - `-t, --token` (optional): GitHub personal access token
+- `--dry-run` (optional): Show what would be added without making any changes
+- `-y, --yes` (optional): Skip confirmation prompt and proceed automatically
 
 ## Authentication
 
@@ -81,12 +109,46 @@ uv run github_add.py -v private
 
 ## What It Does
 
-1. Checks if the current directory is a git repository; initializes one if not
-2. Adds all files in the current directory to git
-3. Creates an initial commit (if there are changes)
-4. Creates a GitHub repository with the current directory name
-5. Adds the GitHub repository as the `origin` remote (using SSH)
-6. Pushes the commits to GitHub
+1. **Safety Checks**: Verifies you're not in home directory or system directories
+2. **Git Initialization**: Checks if the current directory is a git repository; initializes one if not
+3. **File Analysis**: Scans all files to be added and calculates statistics
+4. **Sensitive File Detection**: Checks for common sensitive files and patterns
+5. **Summary Display**: Shows file count, total size, and warnings (if any)
+6. **Confirmation**: Asks for explicit confirmation (unless `--dry-run` or `-y` is used)
+7. **Git Operations**: Adds all files and creates an initial commit (if there are changes)
+8. **GitHub Repository**: Creates a GitHub repository with the current directory name
+9. **Remote Configuration**: Adds the GitHub repository as the `origin` remote (using SSH)
+10. **Push**: Pushes the commits to GitHub
+
+## Safety Checks Explained
+
+### Directory Safety
+The script will **abort** if you try to run it in:
+- Your home directory (`~`)
+- System directories (`/`, `/etc`, `/usr`, `/var`, `/sys`, `/boot`)
+
+This prevents accidentally adding thousands of personal or system files to GitHub.
+
+### Sensitive File Detection
+The script checks for common sensitive files and warns you if found:
+- Environment files: `.env`, `.env.local`, `.env.production`
+- Credentials: `credentials.json`, `secrets.json`, `config.json`
+- SSH keys: `id_rsa`, `id_dsa`, `id_ed25519`
+- Private keys: `*.pem`, `*.key`, `*.pfx`, `*.p12`
+- Database files: `*.sqlite`, `*.db`
+- Any file containing "password" or "secret" in the name
+
+### Size Warnings
+You'll get warnings if:
+- More than 1,000 files will be added
+- Total size exceeds 100MB
+- No `.gitignore` file is present
+
+### Best Practices
+1. **Always run with `--dry-run` first** to see what will be added
+2. Create a `.gitignore` file before running the script
+3. Review the file list in the summary carefully
+4. If you see sensitive files, add them to `.gitignore` first
 
 ## Notes
 
@@ -94,6 +156,7 @@ uv run github_add.py -v private
 - SSH protocol is used for git operations (ensure your SSH key is added to GitHub)
 - If a repository with the same name already exists on GitHub, the script will use the existing one
 - The script will not overwrite existing commits or force push
+- Use `--dry-run` to safely preview what would be added before committing
 
 ## License
 
