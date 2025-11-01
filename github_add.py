@@ -12,6 +12,7 @@ Create a git repo in the current directory and add it to GitHub.
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -351,13 +352,19 @@ def main():
     print(f"Repository name: {repo_name}")
     print(f"Visibility: {args.visibility}")
 
+    # Track if we need to clean up git repo after dry-run
+    temp_git_for_dry_run = False
+
     # Initialize git repo if needed (to get accurate file list)
-    if not is_git_repo():
-        if not args.dry_run:
+    had_git_repo = is_git_repo()
+    if not had_git_repo:
+        if args.dry_run:
+            print("\n[DRY RUN] Temporarily initializing git to analyze files...")
+            run_command(["git", "init", "-b", "main"])
+            temp_git_for_dry_run = True
+        else:
             print("\nInitializing git repository...")
             run_command(["git", "init", "-b", "main"])
-        else:
-            print("\n[DRY RUN] Would initialize git repository")
 
     # Get file statistics
     stats = get_file_statistics()
@@ -375,9 +382,17 @@ def main():
 
     if not confirmed:
         print("\nAborted.")
+        # Clean up temporary git repo if we created it for dry-run
+        if temp_git_for_dry_run:
+            shutil.rmtree(".git")
+            print("[DRY RUN] Cleaned up temporary git repository")
         sys.exit(0)
 
     if args.dry_run:
+        # Clean up temporary git repo if we created it
+        if temp_git_for_dry_run:
+            shutil.rmtree(".git")
+            print("\n[DRY RUN] Cleaned up temporary git repository")
         sys.exit(0)
 
     # Proceed with actual operations

@@ -13,11 +13,12 @@ A single-file Python script to initialize a git repository in the current direct
 ### Safety Features
 
 - **Directory Safety Checks**: Prevents running in home directory or system directories
+- **`.gitignore` Respect**: Automatically respects `.gitignore` rules when analyzing and adding files
 - **File Statistics**: Shows count and total size of files before proceeding
 - **Sensitive File Detection**: Warns about common sensitive files (.env, credentials, SSH keys, etc.)
 - **Size Warnings**: Alerts when adding >1000 files or >100MB
 - **Confirmation Prompt**: Requires explicit confirmation before pushing to GitHub
-- **Dry Run Mode**: Preview what would be added without making changes
+- **Dry Run Mode**: Preview what would be added without making changes (temporarily creates git repo if needed, then cleans up)
 
 ## Requirements
 
@@ -87,7 +88,7 @@ uv run https://raw.githubusercontent.com/<username>/GitHubAdd/main/github_add.py
 
 - `-v, --visibility` (required): Repository visibility - `public` or `private`
 - `-t, --token` (optional): GitHub personal access token
-- `--dry-run` (optional): Show what would be added without making any changes
+- `--dry-run` (optional): Show what would be added without making any changes. If no git repo exists, temporarily initializes one for accurate analysis, then removes it. Respects `.gitignore` rules.
 - `-y, --yes` (optional): Skip confirmation prompt and proceed automatically
 
 ## Authentication
@@ -143,6 +144,24 @@ You'll get warnings if:
 - More than 1,000 files will be added
 - Total size exceeds 100MB
 - No `.gitignore` file is present
+
+### `.gitignore` Respect
+The script automatically respects all `.gitignore` rules when:
+- Analyzing files for the summary display
+- Adding files with `git add .`
+- Checking for sensitive files
+
+This includes:
+- `.gitignore` files in the current and parent directories
+- `.git/info/exclude` patterns
+- Global git ignore configuration
+
+### Dry Run Mode
+When using `--dry-run`:
+- Shows exactly what would be added without making any permanent changes
+- If no git repository exists, temporarily creates one to provide accurate file analysis
+- Automatically cleans up the temporary `.git` directory afterwards
+- Perfect for testing in new directories before committing
 
 ### Best Practices
 1. **Always run with `--dry-run` first** to see what will be added
