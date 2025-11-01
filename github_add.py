@@ -96,7 +96,10 @@ def get_gh_token() -> str | None:
 
 def get_file_statistics() -> dict:
     """Get statistics about files to be added to git."""
-    result = run_command(["git", "ls-files", "--others", "--cached"], check=False)
+    result = run_command(
+        ["git", "ls-files", "--others", "--cached", "--exclude-standard"],
+        check=False
+    )
     if result.returncode != 0:
         return {"count": 0, "size": 0, "files": []}
 
